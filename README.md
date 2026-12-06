@@ -160,7 +160,8 @@ It focuses on reliability and does not modify any Samba settings outside the use
 
 ---
 
-<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/4568afa6-b8fb-4dab-9817-7eb99f1b68fd" />
+<img width="1312" height="816" alt="image" src="https://github.com/user-attachments/assets/9865d3db-65e3-4b52-a98b-464c06072ece" />
+
 
 
 ---
