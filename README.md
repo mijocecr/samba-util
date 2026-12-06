@@ -15,6 +15,13 @@ The goal of the project is to offer a dependable and easy‑to‑use utility tha
 
 ---
 
+## Manuals
+
+- [User manual (English, PDF)](docs/SAMBA-Util-Manual-EN.pdf)
+- [Manual de uso (Español, PDF)](docs/SAMBA-Util-Manual.pdf)
+
+---
+
 ## Purpose
 
 Samba is widely used for file sharing across networks, but its configuration can be difficult to manage efficiently through text files or terminal commands.  
