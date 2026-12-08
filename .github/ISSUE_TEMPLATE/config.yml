@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security report
+    url: https://github.com/mijocecr/samba-util/security/advisories/new
+    about: Please report security issues privately, not in the public tracker.
+  - name: User manual
+    url: https://github.com/mijocecr/samba-util/blob/master/docs/SAMBA-Util-Manual-EN.pdf
+    about: Read the English user manual before opening an issue.

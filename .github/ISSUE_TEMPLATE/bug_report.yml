@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a problem with SAMBA-Util
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please remove any secrets or
+        personal data from logs before pasting them here.
+  - type: input
+    id: version
+    attributes:
+      label: SAMBA-Util version
+      description: Shown in the title bar, the CLI, or the release you downloaded.
+      placeholder: "4.6.2"
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution, Samba version and desktop
+      placeholder: "Fedora 45, Samba 4.23, GNOME 49, Wayland"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Shares tab
+        2. Create a share named ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Logs from the Logs tab, terminal output, or screenshots.
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I am running the latest release.
+          required: true
+        - label: I searched existing issues for duplicates.
+          required: true

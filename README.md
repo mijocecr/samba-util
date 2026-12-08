@@ -8,6 +8,11 @@
 
 # SAMBA‑Util
 
+[![Release](https://img.shields.io/github/v/release/mijocecr/samba-util?label=release)](https://github.com/mijocecr/samba-util/releases/latest)
+[![AUR](https://img.shields.io/aur/version/samba-util-bin?label=AUR)](https://aur.archlinux.org/packages/samba-util-bin)
+[![CI](https://github.com/mijocecr/samba-util/actions/workflows/ci.yml/badge.svg)](https://github.com/mijocecr/samba-util/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/mijocecr/samba-util)](LICENSE.txt)
+
 SAMBA‑Util is a graphical application designed to simplify the management of Samba shares, users, and configuration files on Linux systems.  
 It provides a clear and accessible interface that allows administrators to configure Samba without manually editing `smb.conf` or relying on complex command‑line tools.
 

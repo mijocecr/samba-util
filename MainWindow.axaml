@@ -11,9 +11,6 @@
         Height="580"
         MinHeight="580"
         MinWidth="500"
-        MaxHeight="580"
-        MaxWidth="500"
-        CanResize="False"
         
         Title="samba-util"
         Background="{StaticResource BackgroundBrush}"

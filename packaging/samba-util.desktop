@@ -1,8 +1,10 @@
 [Desktop Entry]
 Name=SAMBA Util
-Comment=A simple and modern GUI for managing Samba.
+GenericName=Samba Manager
+Comment=Manage Samba shares, users and configuration
 Exec=samba-util
 Icon=samba-util
 Terminal=false
 Type=Application
-Categories=Utility;
+Categories=System;
+Keywords=samba;smb;share;server;file-sharing;cups;
