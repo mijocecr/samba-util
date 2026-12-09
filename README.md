@@ -1,7 +1,7 @@
 
 ---
 
-<img width="630" height="738" alt="Captura de pantalla_20261201_180958" src="https://github.com/user-attachments/assets/1063975b-6f3b-4d2a-81a3-a7ae1c4e7e8f" />
+<img width="630" height="738" alt="SAMBA-Util demo" src="docs/media/samba-util.gif" />
 
 
 ---
@@ -172,7 +172,7 @@ It focuses on reliability and does not modify any Samba settings outside the use
 
 ---
 
-<img width="1312" height="816" alt="image" src="https://github.com/user-attachments/assets/9865d3db-65e3-4b52-a98b-464c06072ece" />
+<img width="1312" height="816" alt="SAMBA-Util interface" src="docs/media/samba-util-poster.png" />
 
 
 
