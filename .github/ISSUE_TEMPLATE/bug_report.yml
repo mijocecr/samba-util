@@ -12,7 +12,7 @@ body:
     attributes:
       label: SAMBA-Util version
       description: Shown in the title bar, the CLI, or the release you downloaded.
-      placeholder: "4.6.2"
+      placeholder: "4.6.3"
     validations:
       required: true
   - type: input

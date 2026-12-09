@@ -2,6 +2,26 @@
 
 All notable changes to SAMBA-Util are documented in this file.
 
+## [4.6.3] - 2026-12-09
+
+### Fixed
+
+- The main window is resizable again, so HiDPI font scaling no longer clips the
+  interface. The fixed maximum size and the disabled resize handle were removed.
+
+### Changed
+
+- The desktop entry now uses the `System` category and advertises keywords for
+  Samba, SMB, shares and printing.
+- Added CI, security and contribution documentation, issue templates and a pull
+  request template.
+
+## [4.6.2] - 2026-12-08
+
+### Changed
+
+- The loading dialog is borderless and matches the rest of the `-Util` suite.
+
 ## [4.6.1] - 2026-11-22
 
 ### Fixed
