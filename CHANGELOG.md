@@ -2,6 +2,18 @@
 
 All notable changes to SAMBA-Util are documented in this file.
 
+## [4.6.4] - 2026-12-09
+
+### Fixed
+
+- The edit user dialog now uses an aligned two-column layout, keeps the Samba
+  SID readable instead of clipping it, and sizes itself to its content so the
+  action buttons are never cut off.
+
+### Changed
+
+- The README demo GIF and interface poster are now hosted in the repository.
+
 ## [4.6.3] - 2026-12-09
 
 ### Fixed

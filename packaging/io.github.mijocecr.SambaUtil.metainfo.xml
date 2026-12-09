@@ -34,6 +34,7 @@
   </categories>
 
   <releases>
+    <release version="4.6.4" date="2026-12-09"/>
     <release version="4.6.3" date="2026-12-09"/>
     <release version="4.6.2" date="2026-12-08"/>
     <release version="4.6.1" date="2026-11-22"/>
