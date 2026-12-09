@@ -1,7 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SAMBA_Util.Views.EditUserWindow"
-        Width="420" Height="460"
+        Width="460"
+        SizeToContent="Height"
         Title="Edit User"
         CanResize="False"
         Background="{StaticResource BackgroundBrush}"
@@ -15,7 +16,7 @@
             BorderThickness="1"
             Effect="drop-shadow(0 4 14 #00000055)">
 
-        <StackPanel Spacing="16">
+        <StackPanel Spacing="18">
 
             <!-- Título -->
             <TextBlock Text="User File"
@@ -24,70 +25,85 @@
                        HorizontalAlignment="Center"
                        Foreground="{StaticResource ForegroundBrush}"/>
 
-            <!-- Username -->
-            <StackPanel Spacing="4">
-                <TextBlock Text="Username"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource ForegroundBrush}"/>
-                <TextBox x:Name="UsernameText"
-                         IsReadOnly="True"
-                         CornerRadius="6"
-                         Background="{StaticResource ControlBackgroundBrush}"
-                         BorderBrush="{StaticResource BorderBrush}"
-                         Foreground="{StaticResource ForegroundBrush}"/>
-            </StackPanel>
+            <!-- Campos -->
+            <Grid ColumnDefinitions="Auto,*"
+                  ColumnSpacing="16"
+                  RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                  RowSpacing="12">
 
-            <!-- UID Samba -->
-            <StackPanel Spacing="4">
-                <TextBlock Text="Samba UID"
+                <!-- Username -->
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           Text="Username"
                            FontWeight="Bold"
-                           Foreground="{StaticResource ForegroundBrush}"/>
-                <TextBox x:Name="SambaUidText"
-                         IsReadOnly="True"
-                         CornerRadius="6"
-                         Background="{StaticResource ControlBackgroundBrush}"
-                         BorderBrush="{StaticResource BorderBrush}"
-                         Foreground="{StaticResource ForegroundBrush}"/>
-            </StackPanel>
-
-            <!-- UID UNIX -->
-            <StackPanel Spacing="4">
-                <TextBlock Text="UNIX UID"
-                           FontWeight="Bold"
-                           Foreground="{StaticResource ForegroundBrush}"/>
-                <TextBox x:Name="UnixUidText"
-                         IsReadOnly="True"
-                         CornerRadius="6"
-                         Background="{StaticResource ControlBackgroundBrush}"
-                         BorderBrush="{StaticResource BorderBrush}"
-                         Foreground="{StaticResource ForegroundBrush}"/>
-            </StackPanel>
-
-            <!-- Estado -->
-            <StackPanel Orientation="Horizontal" Spacing="10">
-                <TextBlock Text="Enabled:"
                            VerticalAlignment="Center"
                            Foreground="{StaticResource ForegroundBrush}"/>
-                <CheckBox x:Name="EnableCheck"/>
-            </StackPanel>
+                <TextBox Grid.Row="0" Grid.Column="1"
+                         x:Name="UsernameText"
+                         IsReadOnly="True"
+                         CornerRadius="6"
+                         Background="{StaticResource ControlBackgroundBrush}"
+                         BorderBrush="{StaticResource BorderBrush}"
+                         Foreground="{StaticResource ForegroundBrush}"/>
 
-            <!-- Nueva contraseña -->
-            <StackPanel Spacing="4">
-                <TextBlock Text="New Password"
+                <!-- UID Samba -->
+                <TextBlock Grid.Row="1" Grid.Column="0"
+                           Text="Samba UID"
                            FontWeight="Bold"
+                           VerticalAlignment="Center"
                            Foreground="{StaticResource ForegroundBrush}"/>
-                <TextBox x:Name="NewPasswordBox"
+                <TextBox Grid.Row="1" Grid.Column="1"
+                         x:Name="SambaUidText"
+                         IsReadOnly="True"
+                         TextWrapping="Wrap"
+                         CornerRadius="6"
+                         Background="{StaticResource ControlBackgroundBrush}"
+                         BorderBrush="{StaticResource BorderBrush}"
+                         Foreground="{StaticResource ForegroundBrush}"/>
+
+                <!-- UID UNIX -->
+                <TextBlock Grid.Row="2" Grid.Column="0"
+                           Text="UNIX UID"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource ForegroundBrush}"/>
+                <TextBox Grid.Row="2" Grid.Column="1"
+                         x:Name="UnixUidText"
+                         IsReadOnly="True"
+                         CornerRadius="6"
+                         Background="{StaticResource ControlBackgroundBrush}"
+                         BorderBrush="{StaticResource BorderBrush}"
+                         Foreground="{StaticResource ForegroundBrush}"/>
+
+                <!-- Estado -->
+                <TextBlock Grid.Row="3" Grid.Column="0"
+                           Text="Enabled"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource ForegroundBrush}"/>
+                <CheckBox Grid.Row="3" Grid.Column="1"
+                          x:Name="EnableCheck"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Center"/>
+
+                <!-- Nueva contraseña -->
+                <TextBlock Grid.Row="4" Grid.Column="0"
+                           Text="New Password"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource ForegroundBrush}"/>
+                <TextBox Grid.Row="4" Grid.Column="1"
+                         x:Name="NewPasswordBox"
                          PasswordChar="●"
                          CornerRadius="6"
                          Background="{StaticResource ControlBackgroundBrush}"
                          BorderBrush="{StaticResource BorderBrush}"
                          Foreground="{StaticResource ForegroundBrush}"/>
-            </StackPanel>
+
+            </Grid>
 
             <!-- Botones -->
             <StackPanel Orientation="Horizontal"
                         Spacing="10"
-                        VerticalAlignment="Center"
                         HorizontalAlignment="Right">
 
                 <Button Content="Cancel"
