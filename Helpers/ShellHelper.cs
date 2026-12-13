@@ -70,10 +70,17 @@ public static class ShellHelper
     // (visible con `ps`) y en los logs. El llamador debe borrarlo.
     public static string CreateCredentialFile(string user, string password)
     {
+        return CreateCredentialFile(user, password, null);
+    }
+
+    public static string CreateCredentialFile(string user, string password, string? domain)
+    {
         string path = Path.Combine(Path.GetTempPath(), $"samba-util-auth-{Guid.NewGuid():N}");
         var content = new StringBuilder();
         content.Append("username = ").Append(user).Append('\n');
         content.Append("password = ").Append(password).Append('\n');
+        if (!string.IsNullOrWhiteSpace(domain))
+            content.Append("domain = ").Append(domain).Append('\n');
         File.WriteAllText(path, content.ToString());
 
         try

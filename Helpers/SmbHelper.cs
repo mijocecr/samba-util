@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace SAMBA_Util.Helpers
 {
@@ -267,14 +268,26 @@ namespace SAMBA_Util.Helpers
                 return $"smb://{ip}/{encodedShare}";
             }
 
-            string userWithDomain = string.IsNullOrWhiteSpace(domain) ? user : $"{domain};{user}";
+            string plainUser = user.Contains('\\', StringComparison.Ordinal)
+                ? user[(user.LastIndexOf('\\') + 1)..]
+                : user;
+            string explicitDomain = "";
+            if (user.Contains('\\', StringComparison.Ordinal))
+                explicitDomain = user[..user.LastIndexOf('\\')];
+            else if (!string.IsNullOrWhiteSpace(domain) &&
+                     !domain.Equals("WORKGROUP", StringComparison.OrdinalIgnoreCase))
+                explicitDomain = domain;
+
+            string userWithDomain = string.IsNullOrWhiteSpace(explicitDomain)
+                ? Uri.EscapeDataString(plainUser)
+                : $"{Uri.EscapeDataString(explicitDomain)};{Uri.EscapeDataString(plainUser)}";
 
             if (string.IsNullOrEmpty(pass) || !includePassword)
             {
-                return $"smb://{Uri.EscapeDataString(userWithDomain)}@{ip}/{encodedShare}";
+                return $"smb://{userWithDomain}@{ip}/{encodedShare}";
             }
 
-            return $"smb://{Uri.EscapeDataString(userWithDomain)}:{Uri.EscapeDataString(pass)}@{ip}/{encodedShare}";
+            return $"smb://{userWithDomain}:{Uri.EscapeDataString(pass)}@{ip}/{encodedShare}";
         }
 
         // KIO (KDE) usa `usuario:contraseña@servidor` y no entiende el prefijo
@@ -344,6 +357,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace SAMBA_Util.Helpers
 {
@@ -404,27 +418,50 @@ namespace SAMBA_Util.Helpers
                 authArgs = $"-U {ShellHelper.Quote(effectiveUser)}%";
             else
             {
-                authFile = ShellHelper.CreateCredentialFile(effectiveUser, effectivePass);
+                string credentialDomain = "";
+                string credentialUser = effectiveUser;
+                if (credentialUser.Contains('\\', StringComparison.Ordinal))
+                {
+                    credentialDomain = credentialUser[..credentialUser.LastIndexOf('\\')];
+                    credentialUser = credentialUser[(credentialUser.LastIndexOf('\\') + 1)..];
+                }
+
+                authFile = ShellHelper.CreateCredentialFile(
+                    credentialUser,
+                    effectivePass,
+                    credentialDomain);
                 authArgs = $"-A {ShellHelper.Quote(authFile)}";
             }
 
-            string Run(string args)
+            (int ExitCode, string Output) Run(string args)
             {
                 var result = ShellHelper.Ejecutar(
                     $"smbclient {shareUrl} {args} {protocol} -c \"ls\"",
                     ShellHelper.NetworkTimeoutMs);
 
-                return result.Stdout + "\n" + result.Stderr;
+                return (result.ExitCode, result.Stdout + "\n" + result.Stderr);
             }
 
             try
             {
-                string output = Run(authArgs);
+                var first = Run(authArgs);
+                int exitCode = first.ExitCode;
+                string output = first.Output;
 
                 // macOS solo acepta el acceso invitado con el usuario explícito
                 // `guest`; `-U %` le devuelve LOGON_FAILURE.
                 if (isGuest && output.Contains("NT_STATUS_LOGON_FAILURE", StringComparison.Ordinal))
-                    output = Run("-U guest%");
+                {
+                    var guest = Run("-U guest%");
+                    exitCode = guest.ExitCode;
+                    output = guest.Output;
+                }
+
+                // smbclient returns zero after a successful session and directory
+                // listing. Some server implementations omit "blocks of size" or
+                // "NT_STATUS_OK", so the exit code is authoritative.
+                if (exitCode == ShellHelper.ExitOk)
+                    return (true, null);
 
                 if (output.Contains("blocks of size", StringComparison.Ordinal) ||
                     output.Contains("NT_STATUS_OK", StringComparison.Ordinal))
@@ -491,19 +528,22 @@ namespace SAMBA_Util.Helpers
         private static void OpenInLinux(string ip, string shareName, string? user, string? pass, string domain)
         {
             string cleanUrl = BuildSmbUrl(ip, shareName, user, pass, domain, includePassword: false);
-            string kdeUrl = BuildKdeSmbUrl(ip, shareName, user, pass);
-
-            // 1. GVfs solo monta sin prompting en compartidos anónimos: `gio
-            //    mount` no lee la contraseña de stdin, así que intentarlo con
-            //    credenciales solo abría un diálogo que no podíamos responder.
             bool isAnonymous = string.IsNullOrWhiteSpace(user) ||
                                user.Equals("guest", StringComparison.OrdinalIgnoreCase);
-            if (isAnonymous)
-                MountGvfsInteractive(cleanUrl, user, pass, domain);
 
-            // Dar un margen breve para que gvfsd-fuse cree el directorio en /run/user/<uid>/gvfs
-            string? localGvfsPath = null;
-            for (int i = 0; i < 6; i++)
+            string? localGvfsPath = FindActiveGvfsMount(ip, shareName);
+            if ((string.IsNullOrEmpty(localGvfsPath) || !Directory.Exists(localGvfsPath)) &&
+                !MountGvfs(cleanUrl, user, pass, domain, out string? mountError) &&
+                !isAnonymous)
+            {
+                throw new InvalidOperationException(
+                    string.IsNullOrWhiteSpace(mountError)
+                        ? "GVfs could not mount the share with the supplied credentials."
+                        : $"GVfs could not mount the share: {mountError}");
+            }
+
+            // Give gvfsd-fuse time to create /run/user/<uid>/gvfs.
+            for (int i = 0; i < 12; i++)
             {
                 localGvfsPath = FindActiveGvfsMount(ip, shareName);
                 if (!string.IsNullOrEmpty(localGvfsPath) && Directory.Exists(localGvfsPath))
@@ -512,29 +552,37 @@ namespace SAMBA_Util.Helpers
                 Thread.Sleep(250);
             }
 
-            // 2. Si GVfs montó la carpeta física, abrirla directamente en el gestor de archivos (desacoplado)
+            // Always open a local GVfs path when mounting succeeds. This avoids
+            // xdg-open/desktop URI handlers routing smb:// to a web browser.
             if (!string.IsNullOrEmpty(localGvfsPath) && Directory.Exists(localGvfsPath))
             {
-                if (LaunchDetached("gio", $"open \"{localGvfsPath}\"") ||
+                if (LaunchDetached("cosmic-files", $"\"{localGvfsPath}\"") ||
+                    LaunchDetached("gio", $"open \"{localGvfsPath}\"") ||
                     LaunchDetached("xdg-open", $"\"{localGvfsPath}\"") ||
-                    LaunchDetached("nautilus", $"\"{localGvfsPath}\""))
+                    LaunchDetached("nautilus", $"\"{localGvfsPath}\"") ||
+                    LaunchDetached("dolphin", $"\"{localGvfsPath}\""))
                 {
                     return;
                 }
             }
 
-            // 3. Fallback KDE (Dolphin / KIO): KIO acepta usuario:contraseña
-            //    en la URL, a diferencia de GVfs.
-            if (LaunchDetached("kioclient6", $"exec \"{kdeUrl}\"") ||
-                LaunchDetached("kioclient5", $"exec \"{kdeUrl}\"") ||
-                LaunchDetached("kioclient", $"exec \"{kdeUrl}\""))
+            if (!isAnonymous)
             {
-                return;
+                throw new InvalidOperationException(
+                    "The share was authenticated, but GVfs did not expose a local mount path.");
             }
 
-            // 4. Fallback URI SMB directa en GNOME / Otros escritorios
-            if (LaunchDetached("gio", $"open \"{cleanUrl}\"") ||
-                LaunchDetached("xdg-open", $"\"{cleanUrl}\""))
+            // Some GVfs installations do not expose FUSE mount paths. Open the
+            // already-mounted, credential-free SMB URI with a file manager directly;
+            // avoid xdg-open/gio open here because their URI handler may be a browser.
+            if (LaunchDetached("cosmic-files", $"\"{cleanUrl}\"") ||
+                LaunchDetached("dolphin", $"\"{cleanUrl}\"") ||
+                LaunchDetached("nautilus", $"\"{cleanUrl}\"") ||
+                LaunchDetached("nemo", $"\"{cleanUrl}\"") ||
+                LaunchDetached("thunar", $"\"{cleanUrl}\"") ||
+                LaunchDetached("kioclient6", $"exec \"{cleanUrl}\"") ||
+                LaunchDetached("kioclient5", $"exec \"{cleanUrl}\"") ||
+                LaunchDetached("kioclient", $"exec \"{cleanUrl}\""))
             {
                 return;
             }
@@ -546,31 +594,239 @@ namespace SAMBA_Util.Helpers
 
         #region Helpers para Linux
 
-        private static bool MountGvfsInteractive(string url, string? user, string? pass, string domain)
+        private delegate void AskPasswordHandler(
+            IntPtr operation,
+            IntPtr message,
+            IntPtr defaultUser,
+            IntPtr defaultDomain,
+            uint flags,
+            IntPtr userData);
+
+        private delegate void AsyncReadyHandler(
+            IntPtr sourceObject,
+            IntPtr asyncResult,
+            IntPtr userData);
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr g_file_new_for_uri(
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string uri);
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_file_mount_enclosing_volume(
+            IntPtr file,
+            int flags,
+            IntPtr mountOperation,
+            IntPtr cancellable,
+            AsyncReadyHandler callback,
+            IntPtr userData);
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int g_file_mount_enclosing_volume_finish(
+            IntPtr file,
+            IntPtr asyncResult,
+            out IntPtr error);
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr g_mount_operation_new();
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_mount_operation_set_username(
+            IntPtr operation,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string username);
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_mount_operation_set_password(
+            IntPtr operation,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string password);
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_mount_operation_set_domain(
+            IntPtr operation,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string domain);
+
+        [DllImport("libgio-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_mount_operation_reply(IntPtr operation, int result);
+
+        [DllImport("libgobject-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern UIntPtr g_signal_connect_data(
+            IntPtr instance,
+            [MarshalAs(UnmanagedType.LPUTF8Str)] string detailedSignal,
+            AskPasswordHandler handler,
+            IntPtr data,
+            IntPtr destroyData,
+            int connectFlags);
+
+        [DllImport("libgobject-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_object_unref(IntPtr instance);
+
+        [DllImport("libglib-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_error_free(IntPtr error);
+
+        [DllImport("libglib-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern IntPtr g_main_loop_new(IntPtr context, int isRunning);
+
+        [DllImport("libglib-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_main_loop_run(IntPtr loop);
+
+        [DllImport("libglib-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_main_loop_quit(IntPtr loop);
+
+        [DllImport("libglib-2.0.so.0", CallingConvention = CallingConvention.Cdecl)]
+        private static extern void g_main_loop_unref(IntPtr loop);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GError
         {
+            public uint Domain;
+            public int Code;
+            public IntPtr Message;
+        }
+
+        private static string GetCredentialUsername(string user)
+        {
+            int separator = user.LastIndexOf('\\');
+            return separator >= 0 ? user[(separator + 1)..] : user;
+        }
+
+        private static string GetCredentialDomain(string user, string domain)
+        {
+            int separator = user.LastIndexOf('\\');
+            if (separator > 0)
+                return user[..separator];
+
+            return string.IsNullOrWhiteSpace(domain) ||
+                   domain.Equals("WORKGROUP", StringComparison.OrdinalIgnoreCase)
+                ? ""
+                : domain;
+        }
+
+        private static bool MountGvfsWithCredentials(
+            string uri,
+            string user,
+            string? password,
+            string domain,
+            out string? errorMessage)
+        {
+            errorMessage = null;
+            IntPtr file = IntPtr.Zero;
+            IntPtr operation = IntPtr.Zero;
+            IntPtr error = IntPtr.Zero;
+            IntPtr mainLoop = IntPtr.Zero;
+            AskPasswordHandler? answerCredentials = null;
+            AsyncReadyHandler? mountCompleted = null;
+
             try
             {
-                bool isAnonymous = string.IsNullOrWhiteSpace(user) ||
-                                   user.Equals("guest", StringComparison.OrdinalIgnoreCase);
+                string mountUri = uri.EndsWith("/", StringComparison.Ordinal) ? uri : uri + "/";
+                file = g_file_new_for_uri(mountUri);
+                operation = g_mount_operation_new();
+                mainLoop = g_main_loop_new(IntPtr.Zero, 0);
+                if (file == IntPtr.Zero || operation == IntPtr.Zero || mainLoop == IntPtr.Zero)
+                    throw new InvalidOperationException("GIO could not initialize the SMB mount.");
 
-                // `gio mount` no acepta la contraseña por stdin: con
-                // credenciales solo abre un prompt interactivo que nadie
-                // responde. Solo se usa en modo anónimo (-a).
-                if (!isAnonymous)
-                    return false;
+                g_mount_operation_set_username(operation, GetCredentialUsername(user));
+                g_mount_operation_set_password(operation, password ?? "");
+                g_mount_operation_set_domain(operation, GetCredentialDomain(user, domain));
 
-                string args = $"mount -a \"{url}\"";
+                answerCredentials = (mountOperation, _, _, _, _, _) =>
+                    g_mount_operation_reply(mountOperation, 0);
+                UIntPtr signalId = g_signal_connect_data(
+                    operation,
+                    "ask-password",
+                    answerCredentials,
+                    IntPtr.Zero,
+                    IntPtr.Zero,
+                    0);
+                if (signalId == UIntPtr.Zero)
+                    throw new InvalidOperationException("GIO could not register its credential handler.");
 
-                var psi = CreateCleanProcessStartInfo("gio", args);
-                psi.RedirectStandardOutput = true;
-                psi.RedirectStandardError = true;
-
-                using var process = Process.Start(psi);
-                if (process == null) return false;
-
-                if (!process.WaitForExit(4000))
+                bool mounted = false;
+                string? callbackError = null;
+                mountCompleted = (sourceObject, asyncResult, _) =>
                 {
-                    try { process.Kill(); } catch { }
+                    try
+                    {
+                        mounted = g_file_mount_enclosing_volume_finish(
+                            sourceObject,
+                            asyncResult,
+                            out error) != 0;
+                    }
+                    catch (Exception ex)
+                    {
+                        callbackError = ex.Message;
+                    }
+                    finally
+                    {
+                        g_main_loop_quit(mainLoop);
+                    }
+                };
+
+                g_file_mount_enclosing_volume(
+                    file,
+                    0,
+                    operation,
+                    IntPtr.Zero,
+                    mountCompleted,
+                    IntPtr.Zero);
+                g_main_loop_run(mainLoop);
+
+                if (mounted)
+                    return true;
+
+                if (error != IntPtr.Zero)
+                {
+                    var nativeError = Marshal.PtrToStructure<GError>(error);
+                    errorMessage = Marshal.PtrToStringUTF8(nativeError.Message);
+                }
+                else
+                {
+                    errorMessage = callbackError;
+                }
+
+                return false;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+                return false;
+            }
+            finally
+            {
+                GC.KeepAlive(answerCredentials);
+                GC.KeepAlive(mountCompleted);
+                if (error != IntPtr.Zero)
+                    g_error_free(error);
+                if (operation != IntPtr.Zero)
+                    g_object_unref(operation);
+                if (file != IntPtr.Zero)
+                    g_object_unref(file);
+                if (mainLoop != IntPtr.Zero)
+                    g_main_loop_unref(mainLoop);
+            }
+        }
+
+        private static bool MountGvfs(
+            string uri,
+            string? user,
+            string? pass,
+            string domain,
+            out string? errorMessage)
+        {
+            errorMessage = null;
+            bool isAnonymous = string.IsNullOrWhiteSpace(user) ||
+                               user.Equals("guest", StringComparison.OrdinalIgnoreCase);
+
+            if (!isAnonymous)
+                return MountGvfsWithCredentials(uri, user!, pass, domain, out errorMessage);
+
+            try
+            {
+                var psi = CreateCleanProcessStartInfo("gio", $"mount -a \"{uri}\"");
+                psi.RedirectStandardInput = isAnonymous ? false : true;
+                using var process = Process.Start(psi);
+                if (process == null || !process.WaitForExit(4000))
+                {
+                    try { process?.Kill(); } catch { }
                     return false;
                 }
 
@@ -724,14 +980,26 @@ namespace SAMBA_Util.Helpers
                 return $"smb://{ip}/{encodedShare}";
             }
 
-            string userWithDomain = string.IsNullOrWhiteSpace(domain) ? user : $"{domain};{user}";
+            string plainUser = user.Contains('\\', StringComparison.Ordinal)
+                ? user[(user.LastIndexOf('\\') + 1)..]
+                : user;
+            string explicitDomain = "";
+            if (user.Contains('\\', StringComparison.Ordinal))
+                explicitDomain = user[..user.LastIndexOf('\\')];
+            else if (!string.IsNullOrWhiteSpace(domain) &&
+                     !domain.Equals("WORKGROUP", StringComparison.OrdinalIgnoreCase))
+                explicitDomain = domain;
+
+            string userWithDomain = string.IsNullOrWhiteSpace(explicitDomain)
+                ? Uri.EscapeDataString(plainUser)
+                : $"{Uri.EscapeDataString(explicitDomain)};{Uri.EscapeDataString(plainUser)}";
 
             if (string.IsNullOrEmpty(pass) || !includePassword)
             {
-                return $"smb://{Uri.EscapeDataString(userWithDomain)}@{ip}/{encodedShare}";
+                return $"smb://{userWithDomain}@{ip}/{encodedShare}";
             }
 
-            return $"smb://{Uri.EscapeDataString(userWithDomain)}:{Uri.EscapeDataString(pass)}@{ip}/{encodedShare}";
+            return $"smb://{userWithDomain}:{Uri.EscapeDataString(pass)}@{ip}/{encodedShare}";
         }
 
         // KIO (KDE) usa `usuario:contraseña@servidor` y no entiende el prefijo
