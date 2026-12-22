@@ -1,52 +1,120 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SAMBA_Util.Views.AboutDialog"
-        Width="430"
-        SizeToContent="Height"
-        CanResize="False"
-        WindowStartupLocation="CenterOwner"
+        Width="520" Height="470"
+        MinWidth="460" MinHeight="420"
         Title="About SAMBA-Util"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        CanMinimize="False"
+        CanMaximize="False"
         Background="{StaticResource BackgroundBrush}"
-        Foreground="{StaticResource ForegroundBrush}">
+        Foreground="{StaticResource ForegroundBrush}"
+        KeyDown="OnWindowKeyDown">
 
     <Border Margin="12"
-            Padding="14"
+            Padding="16"
             Background="{StaticResource ControlBackgroundBrush}"
             BorderBrush="{StaticResource BorderBrush}"
-            BorderThickness="1"
+            BorderThickness="1.4"
             CornerRadius="10">
-        <StackPanel Spacing="8">
-            <TextBlock x:Name="NameText"
-                       FontSize="20"
-                       FontWeight="Bold"
-                       Foreground="{StaticResource ForegroundBrush}"/>
-            <TextBlock x:Name="VersionText"
-                       Foreground="{StaticResource ForegroundBrush}"/>
-            <TextBlock x:Name="DescriptionText"
-                       TextWrapping="Wrap"
-                       Margin="0,4,0,0"
-                       Foreground="{StaticResource ForegroundBrush}"/>
-            <TextBlock x:Name="AuthorText" Foreground="{StaticResource ForegroundBrush}"/>
-            <TextBlock x:Name="LicenseText" Foreground="{StaticResource ForegroundBrush}"/>
-            <TextBlock x:Name="CopyrightText" Foreground="{StaticResource ForegroundBrush}"/>
 
-            <Border BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="0,1,0,0"
-                    Margin="0,6,0,2"/>
+        <DockPanel LastChildFill="True">
 
-            <TextBlock Text="Project" FontWeight="SemiBold" Foreground="{StaticResource ForegroundBrush}"/>
-            <SelectableTextBlock x:Name="ProjectUrlText" TextWrapping="Wrap"/>
-            <TextBlock Text="Contact" FontWeight="SemiBold" Margin="0,6,0,0" Foreground="{StaticResource ForegroundBrush}"/>
-            <SelectableTextBlock x:Name="SupportEmailText"/>
-            <SelectableTextBlock x:Name="BugReportText" TextWrapping="Wrap"/>
+            <StackPanel DockPanel.Dock="Bottom"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        Margin="0,14,0,0">
+                <Button Content="Close"
+                        Width="110"
+                        HorizontalContentAlignment="Center"
+                        Classes="AccentButton"
+                        Click="OnClose"/>
+            </StackPanel>
 
-            <Button Content="Close"
-                    Width="90"
-                    Margin="0,10,0,0"
-                    HorizontalAlignment="Right"
-                    HorizontalContentAlignment="Center"
-                    Classes="NeutralButton"
-                    Click="OnClose"/>
-        </StackPanel>
+            <StackPanel Spacing="12">
+
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <Image Source="/Assets/Icons/samba-util.png"
+                           Width="64" Height="64"
+                           Stretch="Uniform"/>
+                    <StackPanel Spacing="3" VerticalAlignment="Center">
+                        <TextBlock Text="SAMBA-Util"
+                                   FontSize="26"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock x:Name="VersionText"
+                                   Text="Version"
+                                   FontSize="13"
+                                   Opacity="0.8"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+                        <TextBlock Text="Manage Samba shares and users on Linux"
+                                   FontSize="12"
+                                   Opacity="0.7"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock TextWrapping="Wrap"
+                           FontSize="12.5"
+                           Foreground="{StaticResource ForegroundBrush}"
+                           Text="SAMBA-Util configures and manages Samba shared folders, users, network access and global server options through a clear graphical interface, without editing smb.conf by hand."/>
+
+                <Border Background="{StaticResource BackgroundBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,8">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                          ColumnDefinitions="100,*"
+                          RowSpacing="6">
+
+                        <TextBlock Grid.Row="0" Grid.Column="0"
+                                   Text="Author"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.75"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1"
+                                   Text="Miguel Cerrato"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0"
+                                   Text="License"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.75"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1"
+                                   Text="MIT"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                   Text="Runtime"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.75"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+                        <TextBlock x:Name="RuntimeText"
+                                   Grid.Row="2" Grid.Column="1"
+                                   Text=""
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0"
+                                   Text="Project"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.75"
+                                   Foreground="{StaticResource ForegroundBrush}"/>
+                        <SelectableTextBlock Grid.Row="3" Grid.Column="1"
+                                             Text="https://github.com/mijocecr/samba-util"
+                                             Foreground="{StaticResource ForegroundBrush}"
+                                             TextWrapping="Wrap"/>
+                    </Grid>
+                </Border>
+
+                <TextBlock Text="User manuals and documentation are available in the project repository and in the installed docs directory."
+                           TextWrapping="Wrap"
+                           FontSize="11.5"
+                           Opacity="0.7"
+                           Foreground="{StaticResource ForegroundBrush}"/>
+            </StackPanel>
+        </DockPanel>
     </Border>
 </Window>

@@ -1,21 +1,27 @@
 using System;
+using System.Reflection;
 
 namespace SAMBA_Util.Helpers;
 
+/// <summary>Basic application metadata shown in the About dialog.</summary>
 public static class AppInfo
 {
-    public const string Name = "SAMBA-Util";
-    public const string Description = "A simple and modern GUI for managing Samba.";
-    public const string License = "MIT";
-    public const string Author = "Miguel Cerrato";
-    public const string AuthorEmail = "miguel.cerrato@proton.me";
-    public const string ProjectUrl = "https://github.com/mijocecr/samba-util";
-    public const string SupportEmail = "mijocecr@protonmail.com";
-    public const string BugReportUrl = "https://github.com/mijocecr/samba-util/issues";
+    public static string Version
+    {
+        get
+        {
+            var assembly = typeof(AppInfo).Assembly;
+            string? informational = assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion;
 
-    public static string Version =>
-        typeof(AppInfo).Assembly.GetName().Version?.ToString(3) ?? "unknown";
+            if (!string.IsNullOrWhiteSpace(informational))
+            {
+                int plus = informational.IndexOf('+');
+                return plus > 0 ? informational[..plus] : informational;
+            }
 
-    public static string Copyright =>
-        $"© {DateTime.Now.Year} {Author}";
+            return assembly.GetName().Version?.ToString(3) ?? "unknown";
+        }
+    }
 }
