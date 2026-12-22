@@ -106,27 +106,30 @@ public partial class UsersView : UserControl
             if (string.IsNullOrEmpty(Credenciales.AdminPassword))
                 return;
 
-            // 1) Crear usuario UNIX si no existe
-            var quotedUser = ShellHelper.Quote(username);
-            ShellHelper.EjecutarComoRoot(
-                $"id -u -- {quotedUser} >/dev/null 2>&1 || useradd -M -s \"$(command -v nologin || echo /sbin/nologin)\" -- {quotedUser}"
-            );
-
-            // 2) Crear o actualizar usuario Samba con contraseña
-            if (!string.IsNullOrWhiteSpace(password))
+            await Task.Run(() =>
             {
-                // smbpasswd -s lee la contraseña dos veces (nueva y confirmación)
-                // por stdin: no aparece en la línea de comandos ni en los logs.
-                ShellHelper.EjecutarComoRootConEntrada(
-                    $"smbpasswd -a -s {quotedUser}", $"{password}\n{password}\n");
-            }
-            else
-            {
-                // Usuario Samba sin contraseña (deshabilitado/guest)
+                // 1) Crear usuario UNIX si no existe
+                var quotedUser = ShellHelper.Quote(username);
                 ShellHelper.EjecutarComoRoot(
-                    $"smbpasswd -a -n {quotedUser}"
+                    $"id -u -- {quotedUser} >/dev/null 2>&1 || useradd -M -s \"$(command -v nologin || echo /sbin/nologin)\" -- {quotedUser}"
                 );
-            }
+
+                // 2) Crear o actualizar usuario Samba con contraseña
+                if (!string.IsNullOrWhiteSpace(password))
+                {
+                    // smbpasswd -s lee la contraseña dos veces (nueva y confirmación)
+                    // por stdin: no aparece en la línea de comandos ni en los logs.
+                    ShellHelper.EjecutarComoRootConEntrada(
+                        $"smbpasswd -a -s {quotedUser}", $"{password}\n{password}\n");
+                }
+                else
+                {
+                    // Usuario Samba sin contraseña (deshabilitado/guest)
+                    ShellHelper.EjecutarComoRoot(
+                        $"smbpasswd -a -n {quotedUser}"
+                    );
+                }
+            });
 
             UsernameBox.Text = "";
             PasswordBox.Text = "";
@@ -153,27 +156,30 @@ public partial class UsersView : UserControl
                 if (string.IsNullOrEmpty(Credenciales.AdminPassword))
                     return;
 
-                // 1) Eliminar usuario Samba
-                var quotedUser = ShellHelper.Quote(username);
-                ShellHelper.EjecutarComoRoot(
-                    $"smbpasswd -x {quotedUser} 2>/dev/null || true"
-                );
-
-                // 2) Comprobar si es usuario UNIX válido
-                var (exitUid, uidOutput, _) = ShellHelper.EjecutarComoRoot(
-                    $"id -u -- {quotedUser} 2>/dev/null"
-                );
-
-                if (exitUid == 0)
+                await Task.Run(() =>
                 {
-                    if (int.TryParse(uidOutput.Trim(), out int uid) && uid >= 1000)
+                    // 1) Eliminar usuario Samba
+                    var quotedUser = ShellHelper.Quote(username);
+                    ShellHelper.EjecutarComoRoot(
+                        $"smbpasswd -x {quotedUser} 2>/dev/null || true"
+                    );
+
+                    // 2) Comprobar si es usuario UNIX válido
+                    var (exitUid, uidOutput, _) = ShellHelper.EjecutarComoRoot(
+                        $"id -u -- {quotedUser} 2>/dev/null"
+                    );
+
+                    if (exitUid == 0)
                     {
-                        // 3) Eliminar usuario UNIX y su home
-                        ShellHelper.EjecutarComoRoot(
-                            $"userdel -r -- {quotedUser} 2>/dev/null || true"
-                        );
+                        if (int.TryParse(uidOutput.Trim(), out int uid) && uid >= 1000)
+                        {
+                            // 3) Eliminar usuario UNIX y su home
+                            ShellHelper.EjecutarComoRoot(
+                                $"userdel -r -- {quotedUser} 2>/dev/null || true"
+                            );
+                        }
                     }
-                }
+                });
 
                 await ReloadUsersAsync();
             }

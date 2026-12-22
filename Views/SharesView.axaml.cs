@@ -68,17 +68,18 @@ public partial class SharesView : UserControl
     // ---------------------------------------------------------
     //  ELIMINAR SHARE
     // ---------------------------------------------------------
-    public void OnDeleteShare(object? sender, RoutedEventArgs e)
+    public async void OnDeleteShare(object? sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.DataContext is Share share)
         {
             try
             {
-                SambaConfigWriter.DeleteShare(share.Name);
-                LoadShares();
+                var name = share.Name;
+                await Task.Run(() => SambaConfigWriter.DeleteShare(name));
+                await Task.Run(() => LoadShares());
 
                 if (TopLevel.GetTopLevel(this) is MainWindow main)
-                    main.UpdateStatus($"Share '{share.Name}' deleted successfully.");
+                    main.UpdateStatus($"Share '{name}' deleted successfully.");
             }
             catch (Exception ex)
             {
@@ -111,8 +112,9 @@ public partial class SharesView : UserControl
             {
                 try
                 {
-                    SambaConfigWriter.UpdateShare(result);
-                    LoadShares();
+                    var updated = result;
+                    await Task.Run(() => SambaConfigWriter.UpdateShare(updated));
+                    await Task.Run(() => LoadShares());
 
                     if (TopLevel.GetTopLevel(this) is MainWindow main)
                         main.UpdateStatus($"Share '{result.Name}' updated successfully.");
@@ -159,8 +161,9 @@ public partial class SharesView : UserControl
         {
             try
             {
-                SambaConfigWriter.AddShare(result);
-                LoadShares();
+                var created = result;
+                await Task.Run(() => SambaConfigWriter.AddShare(created));
+                await Task.Run(() => LoadShares());
 
                 if (TopLevel.GetTopLevel(this) is MainWindow main)
                     main.UpdateStatus($"Share '{result.Name}' added successfully.");

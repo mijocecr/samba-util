@@ -389,6 +389,11 @@ public partial class ConfigWindow : Window
         return result;
     }
 
+    private async void OnAbout(object? sender, RoutedEventArgs e)
+    {
+        await new AboutDialog().ShowDialog(this);
+    }
+
     private void OnClose(object? sender, RoutedEventArgs e)
     {
         Close();
