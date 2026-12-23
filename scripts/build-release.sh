@@ -120,7 +120,7 @@ if [[ -n "${APPIMAGETOOL:-}" ]]; then
     cp "$ROOT/packaging/AppRun" "$APPDIR/AppRun"
     # The AppImage names the desktop file after its reverse-DNS component id.
     # appimagetool looks for the AppStream metadata in
-    # usr/share/metainfo/<desktop-basename>.appdata.xml, and appstreamcli
+    # usr/share/metainfo/<desktop-basename>.metainfo.xml, and appstreamcli
     # requires that file to be named after the component id, so both names must
     # match. The AUR tarball keeps the plain "samba-util.desktop" name.
     cp "$ROOT/packaging/samba-util.desktop" "$APPDIR/io.github.mijocecr.SambaUtil.desktop"
@@ -128,7 +128,7 @@ if [[ -n "${APPIMAGETOOL:-}" ]]; then
     cp "$ROOT/packaging/samba-util.png" "$APPDIR/samba-util.png"
     cp "$ROOT/packaging/samba-util.png" "$APPDIR/usr/share/icons/hicolor/1024x1024/apps/samba-util.png"
     install -Dm644 "$ROOT/packaging/io.github.mijocecr.SambaUtil.metainfo.xml" \
-        "$APPDIR/usr/share/metainfo/io.github.mijocecr.SambaUtil.appdata.xml"
+        "$APPDIR/usr/share/metainfo/io.github.mijocecr.SambaUtil.metainfo.xml"
     ln -sf samba-util.png "$APPDIR/.DirIcon"
     chmod +x "$APPDIR/AppRun" "$APPDIR/usr/bin/SAMBA-Util"
     # The publish output marks some files as executable only for the owner
